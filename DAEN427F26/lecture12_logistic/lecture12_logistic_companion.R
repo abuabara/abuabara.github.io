@@ -1,9 +1,10 @@
 #  Lecture 12: Bayesian Logistic Regression
 #  DAEN 427 / ISEN 427 / ISEN 627 -- Fall 2026
+
 # ---------------------------------------------------------------------
 # Setup
-# ---------------------------------------------------------------------
-# install.packages(c("bayesrules", "rstanarm", "bayesplot", "tidyverse", "tidybayes", "broom.mixed"))
+# install.packages(c("bayesrules", "rstanarm", "bayesplot",
+#                    "tidyverse", "tidybayes", "broom.mixed"))
 
 library(bayesrules)   # data + classification_summary()
 library(rstanarm)     # stan_glm(): Bayesian regression
@@ -22,8 +23,7 @@ table(weather$raintomorrow)            # how many rainy days?
 mean(weather$raintomorrow == "Yes")    # overall rain rate (about 0.19)
 
 # ---------------------------------------------------------------------
-# 1. Why a binary Y needs a new model   (slide 5)
-# ---------------------------------------------------------------------
+# 1. Why a binary Y needs a new model
 # Y is "No"/"Yes". A straight line would predict values below 0 or above 1.
 
 ggplot(weather, aes(x = humidity9am, y = as.numeric(raintomorrow == "Yes"))) +
@@ -42,8 +42,7 @@ weather %>%
   labs(x = "9 a.m. humidity bracket", y = "observed rain rate")
 
 # ---------------------------------------------------------------------
-# 2. Probability <-> odds <-> log-odds   (slides 6-7)
-# ---------------------------------------------------------------------
+# 2. Probability <-> odds <-> log-odds
 prob_to_odds    <- function(p)    p / (1 - p)
 odds_to_prob    <- function(odds) odds / (1 + odds)
 prob_to_logodds <- function(p)    log(p / (1 - p))
@@ -58,8 +57,7 @@ prob_to_odds(0.2)       # 0.25
 prob_to_logodds(0.2)    # about -1.4   <-- remember this number!
 
 # ---------------------------------------------------------------------
-# 3. Reading the coefficients   (slide 9)
-# ---------------------------------------------------------------------
+# 3. Reading the coefficients
 # Example: log(odds) = -4 + 0.1 * X
 b0 <- -4
 b1 <- 0.1
@@ -76,22 +74,19 @@ curve(logodds_to_prob(b0 + b1 * x), from = 0, to = 100,
       xlab = "X", ylab = "probability", main = "log(odds) = -4 + 0.1 X")
 
 # ---------------------------------------------------------------------
-# 4. Tuning the priors   (slide 10)
-# ---------------------------------------------------------------------
+# 4. Tuning the priors
 # Intercept (centered at typical humidity): beta0c ~ N(-1.4, 0.7^2)
-# Slope:                                   beta1  ~ N(0.07, 0.035^2)
+# Slope:                                    beta1  ~ N(0.07, 0.035^2)
 
 # What do these priors mean on familiar scales?
 logodds_to_prob(-1.4 + c(-2, 2) * 0.7)   # rain chance on a typical day: ~0.06 to 0.50
 exp(0.07 + c(-2, 2) * 0.035)             # odds multiplier per humidity point: ~1.00 to 1.15
 
 # ---------------------------------------------------------------------
-# 5. Simulate the priors   (slide 11)
-# ---------------------------------------------------------------------
-
-# 5a. By hand: draw 100 (beta0c, beta1) pairs and plot the curves -------
+# 5. Simulate the priors
+# By hand!!! draw 100 (beta0c, beta1) pairs and plot the curves -------
 # NOTE: rstanarm puts the intercept prior on the *centered* intercept,
-# i.e. the log-odds of rain at the AVERAGE humidity, so we center X too.
+# ie. the log-odds of rain at the AVERAGE humidity, so we center X too.
 set.seed(84735)
 x_bar <- mean(weather$humidity9am)
 
@@ -113,7 +108,7 @@ ggplot(prior_curves, aes(x = humidity9am, y = prob, group = draw)) +
 # 5b. With rstanarm: prior_PD = TRUE  -> sample from the PRIOR only ----
 rain_model_prior <- stan_glm(
   raintomorrow ~ humidity9am,
-  data = weather, family = binomial,           # binomial = logistic regression
+  data = weather, family = binomial, # binomial = logistic regression
   prior_intercept = normal(-1.4, 0.7),
   prior           = normal(0.07, 0.035),
   chains = 4, iter = 5000*2, seed = 84735,
@@ -141,8 +136,7 @@ weather %>%
   labs(x = "simulated rain rate", title = "Prior predictive: about 5% to 50%")
 
 # ---------------------------------------------------------------------
-# 6. The posterior: what the data say   (slides 12-13)
-# ---------------------------------------------------------------------
+# 6. The posterior: what the data say
 # Same model, now WITH the data
 rain_model_1 <- update(rain_model_prior, prior_PD = FALSE)
 
@@ -167,10 +161,8 @@ weather %>%
        title = "100 models drawn from the posterior")
 
 # ---------------------------------------------------------------------
-# 7. Back to our bet: 99% humidity   (slide 14)
-# ---------------------------------------------------------------------
-
-# 7a. By hand, for every posterior draw -----------------------------
+# 7. Back to our bet: 99% humidity
+# 7a. By hand!!! for every posterior draw -----------------------------
 set.seed(84735)
 rain_model_1_df <- as.data.frame(rain_model_1) %>%
   mutate(log_odds = `(Intercept)` + humidity9am * 99,
@@ -191,8 +183,7 @@ table(binary_prediction)
 colMeans(binary_prediction)
 
 # ---------------------------------------------------------------------
-# 8. From probability to decision: classification   (slides 15-17)
-# ---------------------------------------------------------------------
+# 8. From probability to decision: classification
 # Rule: if the posterior P(rain) >= cutoff c, predict rain.
 
 # 8a. By hand, cutoff c = 0.5 ----------------------------------------
@@ -224,8 +215,7 @@ cv_accuracy_1 <- classification_summary_cv(
 cv_accuracy_1$cv
 
 # ---------------------------------------------------------------------
-# 9. Adding predictors, comparing models   (slides 18-19)
-# ---------------------------------------------------------------------
+# 9. Adding predictors, comparing models
 rain_model_2 <- stan_glm(
   raintomorrow ~ humidity9am + humidity3pm + raintoday,
   data = weather, family = binomial,
@@ -251,20 +241,3 @@ cv_accuracy_2$cv
 loo_1 <- loo(rain_model_1)
 loo_2 <- loo(rain_model_2)
 loo_compare(loo_1, loo_2)
-
-# ---------------------------------------------------------------------
-# 10. Practice questions   (slides 22-25) -- try before checking!
-# ---------------------------------------------------------------------
-
-# Q1: log(odds of passing) = -3 + 0.25 * hours
-exp(0.25)                            # (a) odds multiplier per extra hour
-logodds_to_prob(-3 + 0.25 * 12)      # (b) 12 hours
-logodds_to_prob(-3 + 0.25 * 16)      # (c) 16 hours
-
-# Q2: spam filter confusion matrix (rows = truth, cols = prediction)
-TN <- 855; FP <- 45     # true "not spam"
-FN <- 20;  TP <- 80     # true "spam"
-
-(TP + TN) / (TP + TN + FP + FN)      # accuracy
-TP / (TP + FN)                       # sensitivity (spam caught)
-TN / (TN + FP)                       # specificity (real email let through)
