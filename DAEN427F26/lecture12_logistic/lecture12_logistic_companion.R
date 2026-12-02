@@ -190,7 +190,8 @@ weather %>%
 # ---------------------------------------------------------------------
 # 7. Back to our bet: 99% humidity
 # 7a. By hand!!! for every posterior draw -----------------------------
-set.seed(84735)
+set.seed(22)
+
 rain_model_1_df <- as.data.frame(rain_model_1) %>%
   mutate(log_odds = `(Intercept)` + humidity9am * 99,
          odds     = exp(log_odds),
@@ -198,11 +199,12 @@ rain_model_1_df <- as.data.frame(rain_model_1) %>%
          Y        = rbinom(n(), size = 1, prob = prob))   # simulate rain / no rain
 
 head(rain_model_1_df, 2)
-table(rain_model_1_df$Y)       # about 54% rain -> answer (B), a coin flip!
+table(rain_model_1_df$Y) # about 54% rain -> answer (B), a coin flip!
 mean(rain_model_1_df$Y)
 
 # 7b. The shortcut: posterior_predict() ------------------------------
-set.seed(84735)
+set.seed(22)
+
 binary_prediction <- posterior_predict(
   rain_model_1, newdata = data.frame(humidity9am = 99))
 
@@ -214,9 +216,11 @@ colMeans(binary_prediction)
 # Rule: if the posterior P(rain) >= cutoff c, predict rain.
 
 # 8a. By hand, cutoff c = 0.5 ----------------------------------------
-set.seed(84735)
+set.seed(22)
+
 rain_pred_1 <- posterior_predict(rain_model_1, newdata = weather)
-dim(rain_pred_1)   # 20,000 draws x 1,000 days
+
+dim(rain_pred_1) # 20,000 draws x 1,000 days
 
 weather_classifications <- weather %>%
   mutate(rain_prob    = colMeans(rain_pred_1),          # P(rain) for each day
@@ -226,19 +230,27 @@ table(observed = weather_classifications$raintomorrow,
       predicted = weather_classifications$rain_class_1)  # confusion matrix
 
 # 8b. The shortcut: classification_summary() ------------------------
-set.seed(84735)
-classification_summary(model = rain_model_1, data = weather, cutoff = 0.5)
+set.seed(22)
+
+classification_summary(model = rain_model_1,
+                       data = weather,
+                       cutoff = 0.5)
 
 # Lower the cutoff: catch more rainy days, accept more false alarms
-set.seed(84735)
-classification_summary(model = rain_model_1, data = weather, cutoff = 0.2)
+set.seed(2)
 
-# Try it yourself: what happens with cutoff = 0.25? 0.75?
+classification_summary(model = rain_model_1, data = weather,
+                       cutoff = 0.2)
+
+# Try it ... what happens with cutoff = 0.25? 0.75??
 
 # 8c. Honest check: 10-fold cross-validation ------------------------
-set.seed(84735)
+set.seed(22)
+
 cv_accuracy_1 <- classification_summary_cv(
-  model = rain_model_1, data = weather, cutoff = 0.2, k = 10)
+  model = rain_model_1, data = weather,
+  cutoff = 0.2, k = 10)
+
 cv_accuracy_1$cv
 
 # ---------------------------------------------------------------------
@@ -247,17 +259,18 @@ rain_model_2 <- stan_glm(
   raintomorrow ~ humidity9am + humidity3pm + raintoday,
   data = weather, family = binomial,
   prior_intercept = normal(-1.4, 0.7),
-  prior = normal(0, 2.5, autoscale = TRUE),   # weakly informative default
-  chains = 4, iter = 5000*2, seed = 84735)
+  prior = normal(0, 2.5, autoscale = TRUE), # weakly informative default
+  chains = 4, iter = 5000*2, seed = 22)
 
-prior_summary(rain_model_2)   # see the priors rstanarm actually used
+prior_summary(rain_model_2) # see the priors rstanarm actually used
 
 # 80% intervals (log-odds), then odds multipliers
 tidy(rain_model_2, effects = "fixed", conf.int = TRUE, conf.level = 0.80)
 exp(posterior_interval(rain_model_2, prob = 0.80))   # rain today: odds x ~3
 
 # Cross-validated classification for both models
-set.seed(84735)
+set.seed(22)
+
 cv_accuracy_2 <- classification_summary_cv(
   model = rain_model_2, data = weather, cutoff = 0.2, k = 10)
 
@@ -267,4 +280,5 @@ cv_accuracy_2$cv
 # ELPD: higher is better (the better model is listed first, with 0 difference)
 loo_1 <- loo(rain_model_1)
 loo_2 <- loo(rain_model_2)
+
 loo_compare(loo_1, loo_2)
