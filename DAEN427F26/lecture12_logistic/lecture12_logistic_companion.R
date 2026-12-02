@@ -68,7 +68,10 @@ prob_to_logodds <- function(p)    log(p / (1 - p))
 logodds_to_prob <- function(lo)   exp(lo) / (1 + exp(lo))
 
 p <- c(2/3, 1/2, 1/3, 0.8)
-data.frame(prob = p, odds = prob_to_odds(p), log_odds = prob_to_logodds(p))
+
+data.frame(prob = p,
+           odds = prob_to_odds(p),
+           log_odds = prob_to_logodds(p))
 
 # Our prior belief: 20% chance of rain
 prob_to_odds(0.2)       # 0.25
@@ -78,14 +81,16 @@ prob_to_logodds(0.2)    # about -1.4   <-- remember this number!
 # 3. Reading the coefficients
 # Example: log(odds) = -4 + 0.1 * X
 b0 <- -4
-b1 <- 0.1
+b1 <-  0.1
 
-exp(b0)                 # odds when X = 0  (about 0.018)
-exp(b1)                 # each +1 in X multiplies the odds by about 1.11
+exp(b0) # odds when X = 0  (about 0.018)
+exp(b1) # each +1 in X multiplies the odds by about 1.105
 
 # Probability at a few humidity values
 x <- c(0, 40, 80, 99)
-data.frame(humidity = x, prob = logodds_to_prob(b0 + b1 * x))
+
+data.frame(humidity = x,
+           prob = logodds_to_prob(b0 + b1 * x))
 
 # The S-curve: a line on the log-odds scale becomes an S on the prob. scale
 curve(logodds_to_prob(b0 + b1 * x), from = 0, to = 100,
@@ -105,7 +110,7 @@ exp(0.07 + c(-2, 2) * 0.035)             # odds multiplier per humidity point: ~
 # By hand!!! draw 100 (beta0c, beta1) pairs and plot the curves -------
 # NOTE: rstanarm puts the intercept prior on the *centered* intercept,
 # ie. the log-odds of rain at the AVERAGE humidity, so we center X too.
-set.seed(84735)
+set.seed(22)
 x_bar <- mean(weather$humidity9am)
 
 prior_draws <- tibble(
@@ -135,7 +140,8 @@ rain_model_prior <- stan_glm(
 # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 # 100 prior models (should look like the hand-made plot above)
-set.seed(84735)
+set.seed(22)
+
 weather %>%
   add_epred_draws(rain_model_prior, ndraws = 100) %>%
   ggplot(aes(x = humidity9am, y = .epred, group = .draw)) +
@@ -144,7 +150,8 @@ weather %>%
        title = "100 models drawn from the prior (rstanarm)")
 
 # Proportion of rainy days in 100 fake datasets simulated from the prior
-set.seed(84735)
+set.seed(22)
+
 weather %>%
   add_predicted_draws(rain_model_prior, ndraws = 100) %>%
   group_by(.draw) %>%
@@ -156,7 +163,8 @@ weather %>%
 # ---------------------------------------------------------------------
 # 6. The posterior: what the data say
 # Same model, now WITH the data
-rain_model_1 <- update(rain_model_prior, prior_PD = FALSE)
+rain_model_1 <- update(rain_model_prior,
+                       prior_PD = FALSE)
 
 # Did the MCMC chains behave? (look for "fuzzy caterpillars" that overlap)
 mcmc_trace(rain_model_1)
