@@ -177,8 +177,9 @@ exp(posterior_interval(rain_model_1, prob = 0.80))   # odds scale
 # 15 more humidity points: how much do the odds multiply?
 exp(15 * posterior_interval(rain_model_1, prob = 0.80)["humidity9am", ])
 
-# 100 posterior models: compare with the prior plot in Section 5
-set.seed(84735)
+# 100 posterior models (compare with the prior plot!!)
+set.seed(22)
+
 weather %>%
   add_epred_draws(rain_model_1, ndraws = 100) %>%
   ggplot(aes(x = humidity9am, y = .epred, group = .draw)) +
