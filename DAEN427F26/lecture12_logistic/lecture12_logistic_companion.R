@@ -28,7 +28,7 @@ mean(weather$raintomorrow == "Yes")    # overall rain rate (about 0.19)
 
 ggplot(weather, aes(x = humidity9am, y = as.numeric(raintomorrow == "Yes"))) +
   geom_jitter(height = 0.05, size = 0.5, alpha = 0.4) +
-  geom_smooth(method = "lm", se = FALSE, color = "red") +   # straight line
+  geom_smooth(method = "lm", se = FALSE, color = "red") + # straight line
   labs(x = "9 a.m. humidity (%)", y = "rain tomorrow? (0/1)",
        title = "A straight line is not a probability")
 
@@ -37,9 +37,28 @@ weather %>%
   mutate(humidity_bracket = cut(humidity9am, breaks = seq(10, 100, by = 10))) %>%
   group_by(humidity_bracket) %>%
   summarize(rain_rate = mean(raintomorrow == "Yes")) %>%
-  ggplot(aes(x = humidity_bracket, y = rain_rate)) +
+  ggplot(aes(x = humidity_bracket, y = rain_rate, group = 1)) +
+  geom_smooth(method = "lm", se = FALSE, color = "red") +
   geom_point(size = 3) +
   labs(x = "9 a.m. humidity bracket", y = "observed rain rate")
+
+brackets <- weather %>%
+  filter(!is.na(humidity9am)) %>%
+  mutate(humidity_bracket = cut(humidity9am, breaks = seq(10, 100, by = 10),
+                                include.lowest = TRUE),
+         midpoint = (as.numeric(humidity_bracket) - 1) * 10 + 15) %>%
+  group_by(humidity_bracket, midpoint) %>%
+  summarize(rain_rate = mean(raintomorrow == "Yes"), n = n(), .groups = "drop")
+
+ggplot(brackets, aes(x = midpoint, y = rain_rate)) +
+  geom_smooth(method = "lm", se = FALSE, color = "red") +  # straight line <------
+  geom_smooth(data = weather,                              # logistic S-curve <---
+              aes(x = humidity9am, y = as.numeric(raintomorrow == "Yes")),
+              method = "glm", method.args = list(family = binomial),
+              se = FALSE, color = "blue", inherit.aes = FALSE) +
+  geom_point(aes(size = n)) +
+  scale_x_continuous(breaks = seq(10, 100, by = 10)) +
+  labs(x = "9 a.m. humidity (bracket midpoint)", y = "observed rain rate")
 
 # ---------------------------------------------------------------------
 # 2. Probability <-> odds <-> log-odds
@@ -48,7 +67,6 @@ odds_to_prob    <- function(odds) odds / (1 + odds)
 prob_to_logodds <- function(p)    log(p / (1 - p))
 logodds_to_prob <- function(lo)   exp(lo) / (1 + exp(lo))
 
-# The table on slide 6
 p <- c(2/3, 1/2, 1/3, 0.8)
 data.frame(prob = p, odds = prob_to_odds(p), log_odds = prob_to_logodds(p))
 
