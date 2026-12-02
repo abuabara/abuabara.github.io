@@ -298,4 +298,3 @@ loo_compare(loo_1, loo_2)
 # Again: ELPD measures probabilistic prediction quality. 
 # It won't tell you whether rain_model_2 is better at classifying rain days 
 # at a given cutoff. For that, look at sensitivity and specificity!
-
