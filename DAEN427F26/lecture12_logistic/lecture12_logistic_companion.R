@@ -275,10 +275,27 @@ cv_accuracy_2 <- classification_summary_cv(
   model = rain_model_2, data = weather, cutoff = 0.2, k = 10)
 
 cv_accuracy_1$cv
-cv_accuracy_2$cv
+#   sensitivity specificity overall_accuracy
+# 1   0.6556843   0.7153919              0.7
 
-# ELPD: higher is better (the better model is listed first, with 0 difference)
+cv_accuracy_2$cv
+#   sensitivity specificity overall_accuracy
+# 1    0.762456   0.8126942            0.801
+
+# ELPD (higher is better, the better model is listed first, with 0 difference)
 loo_1 <- loo(rain_model_1)
 loo_2 <- loo(rain_model_2)
 
+# This compares how well the two models are expected to predict new data,
+# estimated with leave-one-out cross-validation (LOO)
 loo_compare(loo_1, loo_2)
+#        model elpd_diff se_diff p_worse diag_diff diag_elpd
+# rain_model_2       0.0     0.0      NA                    
+# rain_model_1     -80.2    13.5    1.00
+
+# rain_model_2 predicts clearly and reliably better than rain_model_1
+
+# Again: ELPD measures probabilistic prediction quality. 
+# It won't tell you whether rain_model_2 is better at classifying rain days 
+# at a given cutoff. For that, look at sensitivity and specificity!
+
