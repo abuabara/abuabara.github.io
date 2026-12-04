@@ -15,6 +15,7 @@ library(broom.mixed)  # tidy() model summaries
 
 # The running example: rain in Perth (1,000 days)
 data(weather_perth)
+
 weather <- weather_perth %>%
   select(raintomorrow, humidity9am, humidity3pm, raintoday)
 
@@ -26,7 +27,9 @@ mean(weather$raintomorrow == "Yes")    # overall rain rate (about 0.19)
 # 1. Why a binary Y needs a new model
 # Y is "No"/"Yes". A straight line would predict values below 0 or above 1.
 
-ggplot(weather, aes(x = humidity9am, y = as.numeric(raintomorrow == "Yes"))) +
+ggplot(weather,
+       aes(x = humidity9am,
+           y = as.numeric(raintomorrow == "Yes"))) +
   geom_jitter(height = 0.05, size = 0.5, alpha = 0.4) +
   geom_smooth(method = "lm", se = FALSE, color = "red") + # straight line
   labs(x = "9 a.m. humidity (%)", y = "rain tomorrow? (0/1)",
@@ -111,6 +114,7 @@ exp(0.07 + c(-2, 2) * 0.035)             # odds multiplier per humidity point: ~
 # NOTE: rstanarm puts the intercept prior on the *centered* intercept,
 # ie. the log-odds of rain at the AVERAGE humidity, so we center X too.
 set.seed(22)
+
 x_bar <- mean(weather$humidity9am)
 
 prior_draws <- tibble(
@@ -136,7 +140,7 @@ rain_model_prior <- stan_glm(
   prior           = normal(0.07, 0.035),
   chains = 4, iter = 5000*2, seed = 84735,
 # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  prior_PD = TRUE)                             # <-- ignore the data
+  prior_PD = TRUE) # <-- ignore the data
 # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 # 100 prior models (should look like the hand-made plot above)
@@ -172,6 +176,7 @@ mcmc_dens_overlay(rain_model_1)
 
 # 80% posterior intervals
 posterior_interval(rain_model_1, prob = 0.80)        # log-odds scale
+
 exp(posterior_interval(rain_model_1, prob = 0.80))   # odds scale
 
 # 15 more humidity points: how much do the odds multiply?
@@ -218,7 +223,8 @@ colMeans(binary_prediction)
 # 8a. By hand, cutoff c = 0.5 ----------------------------------------
 set.seed(22)
 
-rain_pred_1 <- posterior_predict(rain_model_1, newdata = weather)
+rain_pred_1 <- posterior_predict(rain_model_1,
+                                 newdata = weather)
 
 dim(rain_pred_1) # 20,000 draws x 1,000 days
 
